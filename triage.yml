@@ -1,0 +1,43 @@
+name: Morning Inbox Triage
+
+on:
+  schedule:
+    # GitHub cron is UTC. 11:00 UTC = 7:00 AM EDT (summer).
+    # In winter (EST) this becomes 6:00 AM local — change to '0 12 * * *'
+    # in November if you care, or just leave it.
+    - cron: '0 11 * * *'
+  workflow_dispatch: {}   # lets you trigger a run manually from the Actions tab
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write Google token from secret
+        run: echo "$GOOGLE_TOKEN_JSON" > token.json
+        env:
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+
+      - name: Run triage
+        run: python triage.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MY_EMAIL: ${{ secrets.MY_EMAIL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+
+      - name: Clean up token file
+        if: always()
+        run: rm -f token.json

@@ -1,0 +1,5 @@
+credentials.json
+token.json
+ms_token_cache.json
+*.log
+__pycache__/
